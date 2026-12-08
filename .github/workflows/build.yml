@@ -1,0 +1,38 @@
+name: Build APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          for z in *.zip; do unzip -o "$z"; done
+          ls -la
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Download tun2socks library
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p app/libs
+          for tag in $(gh release list -R heiher/hev-socks5-tunnel -L 15 --json tagName -q '.[].tagName'); do
+            if gh release download "$tag" -R heiher/hev-socks5-tunnel -p 'hev-socks5-tunnel.aar' -D app/libs --clobber; then
+              echo "Using release $tag"; break
+            fi
+          done
+          test -f app/libs/hev-socks5-tunnel.aar
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Darkline-apk
+          path: app/build/outputs/apk/debug/*.apk
