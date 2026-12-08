@@ -3,22 +3,27 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Unzip project
         run: |
           for z in *.zip; do unzip -o "$z"; done
-          ls -la
+          sed -i 's/minSdk = 24/minSdk = 29/' app/build.gradle.kts
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Download tun2socks library
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -30,8 +35,10 @@ jobs:
             fi
           done
           test -f app/libs/hev-socks5-tunnel.aar
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
+
       - uses: actions/upload-artifact@v4
         with:
           name: Darkline-apk
